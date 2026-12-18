@@ -787,3 +787,27 @@ class Notification(models.Model):
     type = models.CharField(max_length=1024, null= True)
     message = models.TextField(null= True)
     date = models.DateField(null=True)
+
+class Kit(models.Model):
+    """
+    One physical fEMR kit, identified by the UUID the kit generates on first
+    boot (the fEMR `kit_identity` table). Several kits can belong to one
+    Organization. Only registered kits may send data to Central; whether a
+    kit is approved or blocked will be tracked by its license (not built yet).
+    """
+
+    kit_id = models.UUIDField(unique=True, null=False, editable=False)
+    name = models.CharField(max_length=100, blank=True, default="")
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="kits",
+    )
+    registered_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    last_upload_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return str(self.kit_id)

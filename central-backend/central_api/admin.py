@@ -8,3 +8,13 @@ admin.site.register({AdministrationSchedule})
 admin.site.register({PatientAgeClassification})
 admin.site.register({PatientEncounter})
 # Register your models here.
+
+
+from .models import Kit
+
+
+@admin.register(Kit)
+class KitAdmin(admin.ModelAdmin):
+    list_display = ("kit_id", "name", "organization", "registered_at", "last_upload_at")
+    search_fields = ("kit_id", "name")
+    readonly_fields = ("kit_id", "registered_at", "updated_at", "last_upload_at")

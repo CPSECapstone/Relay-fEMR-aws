@@ -30,6 +30,7 @@ export class FibulaLambdas extends Construct {
   readonly getEnrollmentRequestsLambdas: Function;
   readonly getInstallerLambda: Function;
   readonly uploadDump: Function;
+  readonly kitsLambda: Function;
   readonly fhirProcessor: Function;
 
   constructor(scope: Construct, id: string, props: FibulaLambdasProps) {
@@ -139,12 +140,38 @@ export class FibulaLambdas extends Construct {
 
     this.uploadDump = new Function(scope, "UploadDumpLambda", {
       runtime: Runtime.PYTHON_3_13,
-      code: Code.fromAsset("lambda/public-api"),
+      code: Code.fromAsset("lambda/public-api", {
+        bundling: {
+          image: Runtime.PYTHON_3_13.bundlingImage,
+          command: [
+            "bash",
+            "-c",
+            "pip install -r requirements.txt -t /asset-output && cp -au . /asset-output",
+          ],
+        },
+      }),
       handler: "upload_dump.lambda_handler",
       environment: {
         BUCKET_NAME: props.dbDumpBucket.bucketName,
         API_KEY: "femr-local-dev-api-key-12345-change-in-production",
       },
+    });
+
+    // Kit registration (POST /kits, GET /kits/{kitId})
+    this.kitsLambda = new Function(scope, "KitsLambda", {
+      runtime: Runtime.PYTHON_3_13,
+      code: Code.fromAsset("lambda/public-api", {
+        bundling: {
+          image: Runtime.PYTHON_3_13.bundlingImage,
+          command: [
+            "bash",
+            "-c",
+            "pip install -r requirements.txt -t /asset-output && cp -au . /asset-output",
+          ],
+        },
+      }),
+      handler: "kits_handler.lambda_handler",
+      timeout: cdk.Duration.seconds(15),
     });
 
     props.dbDumpBucket.grantPut(this.uploadDump);
